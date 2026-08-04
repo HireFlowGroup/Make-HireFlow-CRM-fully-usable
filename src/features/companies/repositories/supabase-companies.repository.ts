@@ -16,6 +16,7 @@ import {
   mapDiscoveryCreateInputToRow,
   mapUpdateInputToRow,
 } from "@/features/companies/repositories/company.mapper";
+import { toDbCompanyStatus } from "@/features/companies/repositories/company-status.mapper";
 import { CompaniesRepositoryError } from "@/features/companies/repositories/errors";
 import { escapeIlikePattern } from "@/features/companies/repositories/search-utils";
 import { logSupabaseError } from "@/lib/supabase/log-error";
@@ -184,16 +185,8 @@ export class SupabaseCompaniesRepository implements CompaniesRepository {
       input.status === "prospect" ||
       input.status === "review"
     ) {
-      query = query.eq(
-        "status",
-        input.status === "review"
-          ? "Review"
-          : input.status === "prospect"
-            ? "Nieuw"
-            : input.status === "active"
-              ? "Klant"
-              : input.status,
-      );
+      // Legacy CRM stores NL labels (Nieuw/Klant/Review); cast past generated narrow enum.
+      query = query.eq("status", toDbCompanyStatus(input.status) as "active" | "inactive" | "prospect");
     }
 
     if (input.priority) {
